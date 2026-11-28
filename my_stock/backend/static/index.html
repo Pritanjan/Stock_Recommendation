@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlphaPulse • Groww Stock & Bond Portfolio Tracker</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#00d09c', // Groww green
+              dark: '#00b386',
+              light: '#5ae5be'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .glass {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#0b0f19]/90 backdrop-blur-md px-4 py-3 lg:px-8">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <!-- Brand & Info -->
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i data-lucide="wallet" class="h-5 w-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold text-white tracking-tight flex items-center gap-1.5">
+              Alpha<span class="text-emerald-400">Pulse</span>
+            </h1>
+            <span class="rounded-full bg-emerald-950/80 border border-emerald-800/60 px-2 py-0.5 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
+              Broker: GROWW
+            </span>
+            <span id="marketStatusBadge" class="rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+              Live Tracker
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Personal Stock & Bond Portfolio Tracker • Cost-Basis Weighting</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnSyncCmp" onclick="syncLiveCMP()" class="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-semibold transition-all shadow-sm">
+          <i data-lucide="refresh-cw" class="h-3.5 w-3.5" id="syncIcon"></i>
+          <span>Sync Live CMP</span>
+        </button>
+
+        <button onclick="openAddStockModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold transition-all shadow-md shadow-emerald-600/20">
+          <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+          <span>Add Stock</span>
+        </button>
+
+        <button onclick="openAddBondModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition-all shadow-md shadow-indigo-600/20">
+          <i data-lucide="landmark" class="h-3.5 w-3.5"></i>
+          <span>Add Bond</span>
+        </button>
+
+        <a href="/api/portfolio/download-excel" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-semibold transition-all" title="Download Excel Sheet">
+          <i data-lucide="file-spreadsheet" class="h-3.5 w-3.5 text-emerald-400"></i>
+          <span>Excel Sheet</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-8 space-y-6">
+
+    <!-- KPI Metric Cards Grid -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5" id="kpiGrid">
+      <!-- Loading placeholders -->
+      <div class="glass p-4 rounded-xl border border-slate-800 animate-pulse h-24"></div>
+      <div class="glass p-4 rounded-xl border border-slate-800 animate-pulse h-24"></div>
+      <div class="glass p-4 rounded-xl border border-slate-800 animate-pulse h-24"></div>
+      <div class="glass p-4 rounded-xl border border-slate-800 animate-pulse h-24"></div>
+      <div class="glass p-4 rounded-xl border border-slate-800 animate-pulse h-24"></div>
+      <div class="glass p-4 rounded-xl border border-slate-800 animate-pulse h-24"></div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="flex items-center gap-1.5 border-b border-slate-800 overflow-x-auto pb-1 custom-scrollbar text-xs font-semibold">
+      <button onclick="switchTab('holdings')" id="tab-holdings" class="tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg border-b-2 border-emerald-500 text-emerald-400 bg-slate-900/40">
+        <i data-lucide="trending-up" class="h-4 w-4"></i>
+        <span>Open Holdings (<span id="holdingsCount">13</span>)</span>
+      </button>
+
+      <button onclick="switchTab('bonds')" id="tab-bonds" class="tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+        <i data-lucide="landmark" class="h-4 w-4 text-indigo-400"></i>
+        <span>Corporate Bonds (<span id="bondsCount">1</span>)</span>
+      </button>
+
+      <button onclick="switchTab('closed')" id="tab-closed" class="tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+        <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-400"></i>
+        <span>Closed Trades (<span id="closedCount">12</span>)</span>
+      </button>
+
+      <button onclick="switchTab('intraday')" id="tab-intraday" class="tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+        <i data-lucide="zap" class="h-4 w-4 text-amber-400"></i>
+        <span>Intraday & F&O (<span id="intradayCount">8</span>)</span>
+      </button>
+
+      <button onclick="switchTab('ipos')" id="tab-ipos" class="tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+        <i data-lucide="rocket" class="h-4 w-4 text-purple-400"></i>
+        <span>IPO Applications (<span id="iposCount">4</span>)</span>
+      </button>
+
+      <button onclick="switchTab('ledger')" id="tab-ledger" class="tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+        <i data-lucide="wallet-cards" class="h-4 w-4 text-cyan-400"></i>
+        <span>Groww Cash Ledger</span>
+      </button>
+
+      <button onclick="switchTab('sectors')" id="tab-sectors" class="tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+        <i data-lucide="pie-chart" class="h-4 w-4 text-pink-400"></i>
+        <span>Sector Allocation</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: OPEN HOLDINGS TABLE -->
+    <div id="view-holdings" class="tab-content space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-900/50 p-3 rounded-xl border border-slate-800">
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <i data-lucide="info" class="h-4 w-4 text-emerald-400"></i>
+          <span>Portfolio Weights are strictly calculated from <strong>Cost Basis (Total Price Paid)</strong> per your formula.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="holdingsSearch" oninput="filterHoldings()" placeholder="Filter stocks..." class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 uppercase">
+        </div>
+      </div>
+
+      <div class="glass rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left text-xs whitespace-nowrap">
+            <thead class="bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Stock Name</th>
+                <th class="py-3 px-3">Shares</th>
+                <th class="py-3 px-3">Avg Buy (₹)</th>
+                <th class="py-3 px-3">Cost Basis (₹)</th>
+                <th class="py-3 px-3">CMP (₹)</th>
+                <th class="py-3 px-3">Current Val (₹)</th>
+                <th class="py-3 px-3">Unrealized P&L</th>
+                <th class="py-3 px-3">ROI %</th>
+                <th class="py-3 px-3">Weight (Cost)</th>
+                <th class="py-3 px-3">Target (₹)</th>
+                <th class="py-3 px-3">Category</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="holdingsTableBody" class="divide-y divide-slate-800/60 font-medium">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CORPORATE BONDS -->
+    <div id="view-bonds" class="tab-content hidden space-y-4">
+      <div class="glass p-5 rounded-2xl border border-indigo-900/40 bg-gradient-to-r from-slate-900 via-indigo-950/20 to-slate-900">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-indigo-950 border border-indigo-800 text-[10px] font-bold text-indigo-400 uppercase tracking-wider">
+                Fixed Income Portfolio
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-800 text-[10px] font-bold text-emerald-400">
+                12.00% Annual Yield
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-white">Monthly Interest Payout Schedule</h3>
+            <p class="text-xs text-slate-400">Payouts credit on the <strong>1st of every month</strong> until <strong>August 2029</strong> (Groww Brokerage Account).</p>
+          </div>
+          <div class="flex items-center gap-4 bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Monthly Interest</div>
+              <div class="text-base font-bold text-emerald-400">₹200.00 / mo</div>
+            </div>
+            <div class="h-8 w-px bg-slate-800"></div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Annual Cashflow</div>
+              <div class="text-base font-bold text-white">₹2,400.00 / yr</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left text-xs whitespace-nowrap">
+            <thead class="bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Issuer Company</th>
+                <th class="py-3 px-3">Security Type</th>
+                <th class="py-3 px-3">Units</th>
+                <th class="py-3 px-3">Face Value (₹)</th>
+                <th class="py-3 px-3">Total Invested (₹)</th>
+                <th class="py-3 px-3">Coupon Rate</th>
+                <th class="py-3 px-3">Payout Frequency</th>
+                <th class="py-3 px-3">Monthly Return</th>
+                <th class="py-3 px-3">Maturity Date</th>
+                <th class="py-3 px-3">Rating</th>
+                <th class="py-3 px-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="bondsTableBody" class="divide-y divide-slate-800/60 font-medium">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CLOSED TRADES -->
+    <div id="view-closed" class="tab-content hidden space-y-4">
+      <div class="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-slate-800 text-xs">
+        <span class="text-slate-400">Historical realized swing trades with DP and broker charges.</span>
+        <span class="text-emerald-400 font-bold">Total Realized Net Profit: ₹2,583.56</span>
+      </div>
+      <div class="glass rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left text-xs whitespace-nowrap">
+            <thead class="bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Stock Name</th>
+                <th class="py-3 px-3">Category</th>
+                <th class="py-3 px-3">Buy Date</th>
+                <th class="py-3 px-3">Sell Date</th>
+                <th class="py-3 px-3">Qty</th>
+                <th class="py-3 px-3">Cost Paid (₹)</th>
+                <th class="py-3 px-3">Sell Price (₹)</th>
+                <th class="py-3 px-3">Gross Value (₹)</th>
+                <th class="py-3 px-3">Net Profit (₹)</th>
+                <th class="py-3 px-3">ROI %</th>
+              </tr>
+            </thead>
+            <tbody id="closedTableBody" class="divide-y divide-slate-800/60 font-medium">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: INTRADAY & F&O -->
+    <div id="view-intraday" class="tab-content hidden space-y-4">
+      <div class="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-slate-800 text-xs">
+        <span class="text-slate-400">Day trading journal with broker and execution logs.</span>
+        <span class="text-slate-300 font-semibold">Broker: GROWW</span>
+      </div>
+      <div class="glass rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left text-xs whitespace-nowrap">
+            <thead class="bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Trade ID</th>
+                <th class="py-3 px-3">Date</th>
+                <th class="py-3 px-3">Stock / Asset</th>
+                <th class="py-3 px-3">P&L (₹)</th>
+                <th class="py-3 px-3">Result</th>
+                <th class="py-3 px-3">Broker</th>
+                <th class="py-3 px-4">Notes</th>
+              </tr>
+            </thead>
+            <tbody id="intradayTableBody" class="divide-y divide-slate-800/60 font-medium">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: IPO APPLICATIONS -->
+    <div id="view-ipos" class="tab-content hidden space-y-4">
+      <div class="glass rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left text-xs whitespace-nowrap">
+            <thead class="bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Application Date</th>
+                <th class="py-3 px-3">Company Name</th>
+                <th class="py-3 px-3">Bid Amount (₹)</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3">Shares Allotted</th>
+                <th class="py-3 px-3">Listing Profit (₹)</th>
+                <th class="py-3 px-3">ROI %</th>
+              </tr>
+            </thead>
+            <tbody id="iposTableBody" class="divide-y divide-slate-800/60 font-medium">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: GROWW CASH LEDGER -->
+    <div id="view-ledger" class="tab-content hidden space-y-4">
+      <div class="glass p-5 rounded-xl border border-slate-800 flex items-center justify-between">
+        <div>
+          <div class="text-xs uppercase text-slate-400 font-bold">Groww Wallet Cash Balance</div>
+          <div class="text-2xl font-extrabold text-white mt-1">₹11,940.47</div>
+          <p class="text-xs text-slate-500 mt-1">Liquid balance ready for new stock investments</p>
+        </div>
+        <div class="h-12 w-12 rounded-xl bg-cyan-950/80 border border-cyan-800/50 flex items-center justify-center text-cyan-400">
+          <i data-lucide="wallet" class="h-6 w-6"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 7: SECTOR BREAKDOWN -->
+    <div id="view-sectors" class="tab-content hidden space-y-4">
+      <div class="glass rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left text-xs whitespace-nowrap">
+            <thead class="bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Sector Name</th>
+                <th class="py-3 px-3">Holdings Count</th>
+                <th class="py-3 px-3">Total Invested (₹)</th>
+                <th class="py-3 px-3">Current Value (₹)</th>
+                <th class="py-3 px-3">Cost Weight %</th>
+                <th class="py-3 px-3">Market Weight %</th>
+              </tr>
+            </thead>
+            <tbody id="sectorsTableBody" class="divide-y divide-slate-800/60 font-medium">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ADD STOCK MODAL -->
+  <div id="modalAddStock" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="plus-circle" class="h-4 w-4 text-emerald-400"></i>
+          Add New Stock to Groww Portfolio
+        </h3>
+        <button onclick="closeModal('modalAddStock')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitAddStock(event)" class="space-y-3">
+        <div>
+          <label class="block text-slate-400 mb-1 font-semibold">Company Name *</label>
+          <input type="text" id="addName" required placeholder="e.g. Tata Power Ltd" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">NSE/BSE Ticker</label>
+            <input type="text" id="addSymbol" placeholder="e.g. TATAPOWER.NS" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white uppercase focus:border-emerald-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Sector *</label>
+            <input type="text" id="addSector" required placeholder="e.g. Energy / Power" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Shares Qty *</label>
+            <input type="number" step="any" id="addShares" required placeholder="10" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Avg Buy Price (₹) *</label>
+            <input type="number" step="any" id="addBuyPrice" required placeholder="425.00" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Charges (₹)</label>
+            <input type="number" step="any" id="addCharges" value="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Current Price CMP (₹)</label>
+            <input type="number" step="any" id="addCmp" placeholder="Auto / Enter CMP" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Target Price (₹)</label>
+            <input type="number" step="any" id="addTarget" placeholder="Optional Target" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Category</label>
+            <select id="addCategory" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+              <option value="Core / Long Term">Core / Long Term</option>
+              <option value="Growth">Growth</option>
+              <option value="Dividend / PSU">Dividend / PSU</option>
+              <option value="Momentum / Swing">Momentum / Swing</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1 font-semibold">Notes</label>
+          <input type="text" id="addNotes" placeholder="Trade rationale..." class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeModal('modalAddStock')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-600/30">Save Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT STOCK MODAL -->
+  <div id="modalEditStock" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="edit-3" class="h-4 w-4 text-emerald-400"></i>
+          Edit Holding: <span id="editStockTitle" class="text-emerald-400 font-bold"></span>
+        </h3>
+        <button onclick="closeModal('modalEditStock')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitEditStock(event)" class="space-y-3">
+        <input type="hidden" id="editStockId">
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Shares Qty *</label>
+            <input type="number" step="any" id="editShares" required class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Avg Buy Price (₹) *</label>
+            <input type="number" step="any" id="editBuyPrice" required class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Current Price CMP (₹) *</label>
+            <input type="number" step="any" id="editCmp" required class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Target Price (₹)</label>
+            <input type="number" step="any" id="editTarget" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1 font-semibold">Category</label>
+          <input type="text" id="editCategory" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1 font-semibold">Notes</label>
+          <input type="text" id="editNotes" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeModal('modalEditStock')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-600/30">Update Holding</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADD BOND MODAL -->
+  <div id="modalAddBond" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="landmark" class="h-4 w-4 text-indigo-400"></i>
+          Add Corporate Bond
+        </h3>
+        <button onclick="closeModal('modalAddBond')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitAddBond(event)" class="space-y-3">
+        <div>
+          <label class="block text-slate-400 mb-1 font-semibold">Issuer Company *</label>
+          <input type="text" id="addBondIssuer" required placeholder="e.g. Indel Money Pvt. Ltd." class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Units *</label>
+            <input type="number" id="addBondUnits" required value="2" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Face Value (₹) *</label>
+            <input type="number" id="addBondFaceValue" required value="10000" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Coupon Rate (%) *</label>
+            <input type="number" step="any" id="addBondCoupon" required value="12.0" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Payout Schedule</label>
+            <input type="text" id="addBondPayoutDay" value="1st of Every Month" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Purchase Date</label>
+            <input type="date" id="addBondPurchase" value="2024-08-01" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">Maturity Date</label>
+            <input type="date" id="addBondMaturity" value="2029-08-01" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeModal('modalAddBond')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-md shadow-indigo-600/30">Save Bond</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 border border-emerald-500/50 shadow-2xl rounded-xl p-3.5 flex items-center gap-2.5 text-xs text-white">
+      <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-400 flex-shrink-0"></i>
+      <span id="toastMsg">Operation successful</span>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-[#0b0f19] py-4 px-6 text-center text-xs text-slate-500 mt-auto">
+    AlphaPulse Groww Portfolio Tracker • Real-time valuation, cost-basis allocation, and bond schedule.
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    let portfolioData = null;
+
+    // Format currency
+    function fmt(val) {
+      if (val === undefined || val === null || isNaN(val)) return '₹0.00';
+      return '₹' + Number(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').innerText = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    async function loadPortfolio() {
+      try {
+        const res = await fetch('/api/portfolio');
+        if (!res.ok) throw new Error('API returned status ' + res.status);
+        portfolioData = await res.json();
+        renderKPIs(portfolioData.kpi);
+        renderHoldings(portfolioData.open_holdings);
+        renderBonds(portfolioData.bonds);
+        renderClosed(portfolioData.closed_trades);
+        renderIntraday(portfolioData.intraday_trades);
+        renderIPOs(portfolioData.ipos);
+        renderSectors(portfolioData.sector_breakdown);
+        lucide.createIcons();
+      } catch (err) {
+        console.error('Failed to load portfolio:', err);
+      }
+    }
+
+    function renderKPIs(k) {
+      if (!k) return;
+      const isProfitable = (k.total_unrealized_pnl || 0) >= 0;
+      const grid = document.getElementById('kpiGrid');
+      grid.innerHTML = `
+        <div class="glass p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Total Invested</div>
+          <div class="text-base font-extrabold text-white mt-1">${fmt(k.total_cost_basis)}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">${k.total_open_stocks} Stocks Active</div>
+        </div>
+
+        <div class="glass p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Current Valuation</div>
+          <div class="text-base font-extrabold text-white mt-1">${fmt(k.total_current_value)}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">Live Portfolio CMP</div>
+        </div>
+
+        <div class="glass p-3.5 rounded-xl border ${isProfitable ? 'border-emerald-900/60 bg-emerald-950/20' : 'border-rose-900/60 bg-rose-950/20'} flex flex-col justify-between">
+          <div class="text-[10px] uppercase tracking-wider font-bold ${isProfitable ? 'text-emerald-400' : 'text-rose-400'}">Unrealized P&L</div>
+          <div class="text-base font-extrabold ${isProfitable ? 'text-emerald-400' : 'text-rose-400'} mt-1">
+            ${isProfitable ? '+' : ''}${fmt(k.total_unrealized_pnl)}
+          </div>
+          <div class="text-[10px] font-bold ${isProfitable ? 'text-emerald-400' : 'text-rose-400'} mt-0.5">
+            ${k.unrealized_roi_pct >= 0 ? '+' : ''}${k.unrealized_roi_pct.toFixed(2)}% ROI
+          </div>
+        </div>
+
+        <div class="glass p-3.5 rounded-xl border border-indigo-900/40 bg-indigo-950/10 flex flex-col justify-between">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-indigo-400">Bonds Invested</div>
+          <div class="text-base font-extrabold text-indigo-300 mt-1">${fmt(k.total_bonds_invested)}</div>
+          <div class="text-[10px] text-indigo-400/80 mt-0.5">₹200/mo Payout (12% Yield)</div>
+        </div>
+
+        <div class="glass p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Realized Profit</div>
+          <div class="text-base font-extrabold text-emerald-400 mt-1">${fmt(k.closed_total_profit)}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">${k.closed_trades_count} Closed Trades</div>
+        </div>
+
+        <div class="glass p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Groww Cash</div>
+          <div class="text-base font-extrabold text-cyan-400 mt-1">${fmt(k.groww_wallet_balance)}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">Available Balance</div>
+        </div>
+      `;
+    }
+
+    function renderHoldings(holdings) {
+      const tbody = document.getElementById('holdingsTableBody');
+      document.getElementById('holdingsCount').innerText = holdings.length;
+      if (!holdings || holdings.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-slate-500">No holdings found. Click "Add Stock" to add one.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = holdings.map(h => {
+        const isUp = (h.unrealized_pnl || 0) >= 0;
+        return `
+          <tr class="hover:bg-slate-800/40 transition-colors group">
+            <td class="py-3 px-4 font-bold text-white">
+              <div>${h.name}</div>
+              <div class="text-[10px] font-mono text-slate-400 uppercase">${h.symbol || '-'} • <span class="text-slate-500">${h.sector}</span></div>
+            </td>
+            <td class="py-3 px-3 text-slate-300">${h.shares}</td>
+            <td class="py-3 px-3 text-slate-300">${fmt(h.avg_buy_price)}</td>
+            <td class="py-3 px-3 font-semibold text-white">${fmt(h.cost_basis)}</td>
+            <td class="py-3 px-3 font-bold text-cyan-300">${fmt(h.cmp)}</td>
+            <td class="py-3 px-3 font-bold text-white">${fmt(h.current_value)}</td>
+            <td class="py-3 px-3 font-bold ${isUp ? 'text-emerald-400' : 'text-rose-400'}">
+              ${isUp ? '+' : ''}${fmt(h.unrealized_pnl)}
+            </td>
+            <td class="py-3 px-3 font-bold ${isUp ? 'text-emerald-400' : 'text-rose-400'}">
+              ${h.unrealized_roi_pct >= 0 ? '+' : ''}${h.unrealized_roi_pct.toFixed(2)}%
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-white">${h.portfolio_weight_cost_pct.toFixed(2)}%</span>
+                <div class="w-12 bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                  <div class="bg-emerald-500 h-full rounded-full" style="width: ${Math.min(h.portfolio_weight_cost_pct, 100)}%"></div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-slate-400">${h.target_price ? fmt(h.target_price) : '-'}</td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                ${h.category || 'Core'}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <div class="flex items-center justify-end gap-1.5">
+                <button onclick="openEditStockModal(${h.id})" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white" title="Edit">
+                  <i data-lucide="edit-2" class="h-3.5 w-3.5"></i>
+                </button>
+                <button onclick="deleteStock(${h.id}, '${h.name}')" class="p-1 rounded bg-rose-950/60 hover:bg-rose-900/80 text-rose-300" title="Delete">
+                  <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderBonds(bonds) {
+      const tbody = document.getElementById('bondsTableBody');
+      document.getElementById('bondsCount').innerText = bonds.length;
+      if (!bonds || bonds.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-slate-500">No corporate bonds found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = bonds.map(b => `
+        <tr class="hover:bg-slate-800/40 transition-colors">
+          <td class="py-3 px-4 font-bold text-white">
+            <div>${b.issuer}</div>
+            <div class="text-[10px] text-slate-400">${b.notes || ''}</div>
+          </td>
+          <td class="py-3 px-3 text-slate-300">${b.security_type}</td>
+          <td class="py-3 px-3 font-bold text-white">${b.units}</td>
+          <td class="py-3 px-3 text-slate-300">${fmt(b.face_value)}</td>
+          <td class="py-3 px-3 font-bold text-indigo-300">${fmt(b.total_invested)}</td>
+          <td class="py-3 px-3 font-bold text-emerald-400">${b.coupon_rate.toFixed(2)}%</td>
+          <td class="py-3 px-3 text-slate-300">${b.payout_day}</td>
+          <td class="py-3 px-3 font-bold text-emerald-400">${fmt(b.monthly_interest)} / mo</td>
+          <td class="py-3 px-3 text-slate-300">${b.maturity_date}</td>
+          <td class="py-3 px-3">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">
+              ${b.rating}
+            </span>
+          </td>
+          <td class="py-3 px-3">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+              ${b.status}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderClosed(closed) {
+      const tbody = document.getElementById('closedTableBody');
+      document.getElementById('closedCount').innerText = closed.length;
+      if (!closed || closed.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-slate-500">No closed trades recorded.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = closed.map(c => `
+        <tr class="hover:bg-slate-800/40 transition-colors">
+          <td class="py-3 px-4 font-bold text-white">${c.name}</td>
+          <td class="py-3 px-3 text-slate-400">${c.category}</td>
+          <td class="py-3 px-3 text-slate-400">${c.dop}</td>
+          <td class="py-3 px-3 text-slate-400">${c.dos}</td>
+          <td class="py-3 px-3 text-slate-300">${c.shares}</td>
+          <td class="py-3 px-3 font-semibold text-slate-300">${fmt(c.cost_paid)}</td>
+          <td class="py-3 px-3 text-slate-300">${fmt(c.sp_per_share)}</td>
+          <td class="py-3 px-3 text-slate-300">${fmt(c.sp_gross)}</td>
+          <td class="py-3 px-3 font-bold text-emerald-400">+${fmt(c.profit)}</td>
+          <td class="py-3 px-3 font-bold text-emerald-400">+${c.roi ? c.roi.toFixed(2) : '0.00'}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderIntraday(intraday) {
+      const tbody = document.getElementById('intradayTableBody');
+      document.getElementById('intradayCount').innerText = intraday.length;
+      if (!intraday || intraday.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500">No intraday trades recorded.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = intraday.map(t => {
+        const isUp = t.pnl >= 0;
+        return `
+          <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="py-3 px-4 font-mono text-slate-500">${t.id}</td>
+            <td class="py-3 px-3 text-slate-400">${t.date}</td>
+            <td class="py-3 px-3 font-bold text-white">${t.stock}</td>
+            <td class="py-3 px-3 font-bold ${isUp ? 'text-emerald-400' : 'text-rose-400'}">
+              ${isUp ? '+' : ''}${fmt(t.pnl)}
+            </td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isUp ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-rose-950 text-rose-400 border border-rose-800'}">
+                ${t.result}
+              </span>
+            </td>
+            <td class="py-3 px-3 text-slate-300 font-semibold">${t.broker}</td>
+            <td class="py-3 px-4 text-slate-400">${t.notes}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderIPOs(ipos) {
+      const tbody = document.getElementById('iposTableBody');
+      document.getElementById('iposCount').innerText = ipos.length;
+      tbody.innerHTML = ipos.map(i => `
+        <tr class="hover:bg-slate-800/40 transition-colors">
+          <td class="py-3 px-4 text-slate-400">${i.date}</td>
+          <td class="py-3 px-3 font-bold text-white">${i.company}</td>
+          <td class="py-3 px-3 font-semibold text-white">${fmt(i.amount)}</td>
+          <td class="py-3 px-3">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${i.status === 'Allotted' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-800 text-slate-400'}">
+              ${i.status}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-slate-300">${i.shares}</td>
+          <td class="py-3 px-3 font-bold ${i.profit > 0 ? 'text-emerald-400' : 'text-slate-400'}">
+            ${i.profit > 0 ? '+' : ''}${fmt(i.profit)}
+          </td>
+          <td class="py-3 px-3 font-bold ${i.roi > 0 ? 'text-emerald-400' : 'text-slate-400'}">
+            ${i.roi > 0 ? '+' + i.roi.toFixed(2) + '%' : '-'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderSectors(sectors) {
+      const tbody = document.getElementById('sectorsTableBody');
+      tbody.innerHTML = sectors.map(s => `
+        <tr class="hover:bg-slate-800/40 transition-colors">
+          <td class="py-3 px-4 font-bold text-white">${s.sector}</td>
+          <td class="py-3 px-3 text-slate-300">${s.holdings}</td>
+          <td class="py-3 px-3 font-semibold text-white">${fmt(s.invested)}</td>
+          <td class="py-3 px-3 font-bold text-cyan-300">${fmt(s.current_value)}</td>
+          <td class="py-3 px-3 font-bold text-emerald-400">${s.cost_allocation_pct.toFixed(2)}%</td>
+          <td class="py-3 px-3 font-bold text-cyan-400">${s.market_allocation_pct.toFixed(2)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('border-emerald-500', 'text-emerald-400', 'bg-slate-900/40');
+        b.classList.add('border-transparent', 'text-slate-400');
+      });
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+
+      const activeBtn = document.getElementById('tab-' + tab);
+      const activeView = document.getElementById('view-' + tab);
+      if (activeBtn) {
+        activeBtn.classList.remove('border-transparent', 'text-slate-400');
+        activeBtn.classList.add('border-emerald-500', 'text-emerald-400', 'bg-slate-900/40');
+      }
+      if (activeView) activeView.classList.remove('hidden');
+    }
+
+    function filterHoldings() {
+      const q = document.getElementById('holdingsSearch').value.toUpperCase();
+      if (!portfolioData || !portfolioData.open_holdings) return;
+      const filtered = portfolioData.open_holdings.filter(h => 
+        h.name.toUpperCase().includes(q) || (h.symbol && h.symbol.toUpperCase().includes(q)) || h.sector.toUpperCase().includes(q)
+      );
+      renderHoldings(filtered);
+      lucide.createIcons();
+    }
+
+    async function syncLiveCMP() {
+      const btn = document.getElementById('btnSyncCmp');
+      const icon = document.getElementById('syncIcon');
+      btn.disabled = true;
+      icon.classList.add('animate-spin');
+
+      try {
+        const res = await fetch('/api/portfolio/sync-cmp', { method: 'POST' });
+        if (res.ok) {
+          const result = await res.json();
+          showToast(`Synced ${result.updated} stocks live!`);
+          await loadPortfolio();
+        } else {
+          showToast('Failed to sync CMP');
+        }
+      } catch (e) {
+        showToast('Sync error: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    // Modal helpers
+    function openAddStockModal() {
+      document.getElementById('modalAddStock').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function openAddBondModal() {
+      document.getElementById('modalAddBond').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openEditStockModal(id) {
+      const stock = portfolioData.open_holdings.find(h => h.id === id);
+      if (!stock) return;
+      document.getElementById('editStockId').value = stock.id;
+      document.getElementById('editStockTitle').innerText = stock.name;
+      document.getElementById('editShares').value = stock.shares;
+      document.getElementById('editBuyPrice').value = stock.avg_buy_price;
+      document.getElementById('editCmp').value = stock.cmp;
+      document.getElementById('editTarget').value = stock.target_price || '';
+      document.getElementById('editCategory').value = stock.category || '';
+      document.getElementById('editNotes').value = stock.notes || '';
+      document.getElementById('modalEditStock').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function submitAddStock(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('addName').value,
+        symbol: document.getElementById('addSymbol').value.toUpperCase(),
+        sector: document.getElementById('addSector').value,
+        shares: parseFloat(document.getElementById('addShares').value),
+        avg_buy_price: parseFloat(document.getElementById('addBuyPrice').value),
+        charges: parseFloat(document.getElementById('addCharges').value || 0),
+        cmp: document.getElementById('addCmp').value ? parseFloat(document.getElementById('addCmp').value) : null,
+        target_price: document.getElementById('addTarget').value ? parseFloat(document.getElementById('addTarget').value) : null,
+        category: document.getElementById('addCategory').value,
+        notes: document.getElementById('addNotes').value
+      };
+
+      try {
+        const res = await fetch('/api/portfolio/holdings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          closeModal('modalAddStock');
+          showToast(`Added ${payload.name} successfully!`);
+          e.target.reset();
+          await loadPortfolio();
+        } else {
+          showToast('Failed to add stock');
+        }
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    async function submitEditStock(e) {
+      e.preventDefault();
+      const id = document.getElementById('editStockId').value;
+      const payload = {
+        shares: parseFloat(document.getElementById('editShares').value),
+        avg_buy_price: parseFloat(document.getElementById('editBuyPrice').value),
+        cmp: parseFloat(document.getElementById('editCmp').value),
+        target_price: document.getElementById('editTarget').value ? parseFloat(document.getElementById('editTarget').value) : null,
+        category: document.getElementById('editCategory').value,
+        notes: document.getElementById('editNotes').value
+      };
+
+      try {
+        const res = await fetch(`/api/portfolio/holdings/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          closeModal('modalEditStock');
+          showToast('Updated holding successfully!');
+          await loadPortfolio();
+        } else {
+          showToast('Failed to update holding');
+        }
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    async function deleteStock(id, name) {
+      if (!confirm(`Are you sure you want to remove "${name}" from your portfolio?`)) return;
+      try {
+        const res = await fetch(`/api/portfolio/holdings/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast(`Removed ${name}`);
+          await loadPortfolio();
+        }
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    async function submitAddBond(e) {
+      e.preventDefault();
+      const payload = {
+        issuer: document.getElementById('addBondIssuer').value,
+        units: parseInt(document.getElementById('addBondUnits').value),
+        face_value: parseFloat(document.getElementById('addBondFaceValue').value),
+        coupon_rate: parseFloat(document.getElementById('addBondCoupon').value),
+        payout_day: document.getElementById('addBondPayoutDay').value,
+        purchase_date: document.getElementById('addBondPurchase').value,
+        maturity_date: document.getElementById('addBondMaturity').value
+      };
+
+      try {
+        const res = await fetch('/api/portfolio/bonds', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          closeModal('modalAddBond');
+          showToast(`Added ${payload.issuer} bond!`);
+          e.target.reset();
+          await loadPortfolio();
+        }
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    // Initial load
+    document.addEventListener('DOMContentLoaded', () => {
+      loadPortfolio();
+      // Auto refresh every 60 seconds
+      setInterval(loadPortfolio, 60000);
+    });
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search, RefreshCw, Activity, Zap, TrendingUp } from "lucide-react";
+import { Search, RefreshCw, Activity, Zap, TrendingUp, Wallet, BarChart3 } from "lucide-react";
 import { BACKEND_URL } from "@/config/api";
 
 interface HeaderProps {
@@ -14,6 +14,8 @@ interface HeaderProps {
   marketStatus?: { is_open: boolean; status: string; message: string } | null;
   isSimulateMode?: boolean;
   onToggleSimulate?: () => void;
+  activeTab?: "portfolio" | "market";
+  onTabChange?: (tab: "portfolio" | "market") => void;
 }
 
 const POPULAR_TICKERS = [
@@ -54,6 +56,8 @@ export const Header: React.FC<HeaderProps> = ({
   marketStatus,
   isSimulateMode,
   onToggleSimulate,
+  activeTab = "portfolio",
+  onTabChange,
 }) => {
   const [searchInput, setSearchInput] = useState("");
   const [suggestions, setSuggestions] = useState<Array<{ symbol: string; name: string; sector?: string }>>([]);
@@ -131,6 +135,36 @@ export const Header: React.FC<HeaderProps> = ({
             <p className="text-xs text-gray-400">Indian Markets Real-Time Technical Signals & Candlestick Analysis</p>
           </div>
         </div>
+
+        {/* View Switcher: Groww Portfolio Tracker vs Market Signals */}
+        {onTabChange && (
+          <div className="flex items-center bg-gray-900/90 p-1 rounded-xl border border-gray-800 shadow-inner">
+            <button
+              type="button"
+              onClick={() => onTabChange("portfolio")}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === "portfolio"
+                  ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/25"
+                  : "text-gray-400 hover:text-gray-200"
+              }`}
+            >
+              <Wallet className="h-3.5 w-3.5" />
+              <span>Groww Portfolio</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onTabChange("market")}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === "market"
+                  ? "bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-md shadow-cyan-500/25"
+                  : "text-gray-400 hover:text-gray-200"
+              }`}
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>Market Signals</span>
+            </button>
+          </div>
+        )}
 
         {/* Search Bar & Auto-Complete Dropdown */}
         <div ref={searchContainerRef} className="relative flex-1 max-w-xl mx-0 md:mx-6">

@@ -8,6 +8,7 @@ import { SignalBreakdownPanel } from "@/components/SignalBreakdownPanel";
 import { WatchlistTable } from "@/components/WatchlistTable";
 import { StockAnalysisResponse, WatchlistItem } from "@/types/stock";
 import { AlertCircle, RefreshCw } from "lucide-react";
+import { PortfolioTracker } from "@/components/PortfolioTracker";
 
 const CandlestickChart = dynamic(
   () => import("@/components/CandlestickChart").then((mod) => mod.CandlestickChart),
@@ -17,6 +18,7 @@ const CandlestickChart = dynamic(
 import { BACKEND_URL, WS_URL } from "@/config/api";
 
 export default function Dashboard() {
+  const [activeTab, setActiveTab] = useState<"portfolio" | "market">("portfolio");
   const [symbol, setSymbol] = useState<string>("RELIANCE.NS");
   const [period, setPeriod] = useState<string>("6mo");
   const [analysis, setAnalysis] = useState<StockAnalysisResponse | null>(null);
@@ -206,81 +208,89 @@ export default function Dashboard() {
         marketStatus={marketStatus}
         isSimulateMode={isSimulateMode}
         onToggleSimulate={() => setIsSimulateMode((prev) => !prev)}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-8 space-y-6">
-        {/* Error Alert Banner */}
-        {error && (
-          <div className="flex items-center gap-3 rounded-xl border border-rose-800/60 bg-rose-950/40 p-4 text-rose-300">
-            <AlertCircle className="h-5 w-5 flex-shrink-0" />
-            <span className="text-sm font-medium">{error}</span>
-            <button
-              onClick={handleRefresh}
-              className="ml-auto rounded-lg bg-rose-900/60 px-3 py-1 text-xs font-semibold hover:bg-rose-800 transition-colors"
-            >
-              Retry
-            </button>
-          </div>
-        )}
+      {activeTab === "portfolio" ? (
+        <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-8">
+          <PortfolioTracker />
+        </main>
+      ) : (
+        <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-8 space-y-6">
+          {/* Error Alert Banner */}
+          {error && (
+            <div className="flex items-center gap-3 rounded-xl border border-rose-800/60 bg-rose-950/40 p-4 text-rose-300">
+              <AlertCircle className="h-5 w-5 flex-shrink-0" />
+              <span className="text-sm font-medium">{error}</span>
+              <button
+                onClick={handleRefresh}
+                className="ml-auto rounded-lg bg-rose-900/60 px-3 py-1 text-xs font-semibold hover:bg-rose-800 transition-colors"
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
-        {/* Selected Stock Hero Overview */}
-        {analysis?.quote ? (
-          <StockOverview quote={analysis.quote} />
-        ) : isLoading ? (
-          <div className="h-36 rounded-2xl border border-gray-800 bg-gray-900/40 animate-pulse flex items-center justify-center">
-            <span className="text-gray-500 text-sm font-medium">Fetching real-time stock quote...</span>
-          </div>
-        ) : null}
+          {/* Selected Stock Hero Overview */}
+          {analysis?.quote ? (
+            <StockOverview quote={analysis.quote} />
+          ) : isLoading ? (
+            <div className="h-36 rounded-2xl border border-gray-800 bg-gray-900/40 animate-pulse flex items-center justify-center">
+              <span className="text-gray-500 text-sm font-medium">Fetching real-time stock quote...</span>
+            </div>
+          ) : null}
 
-        {/* Main Workspace Grid: Candlestick Chart + Signal Breakdown Panel */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Interactive Candlestick Chart (7 or 8 columns on large screens) */}
-          <div className="lg:col-span-7 xl:col-span-8">
-            {analysis?.chart_data ? (
-              <CandlestickChart
-                data={analysis.chart_data}
-                period={period}
-                onPeriodChange={setPeriod}
-                symbol={symbol}
-              />
-            ) : (
-              <div className="h-[460px] rounded-2xl border border-gray-800 bg-[#0d1322] flex items-center justify-center">
-                <div className="text-center space-y-2">
-                  <div className="inline-block animate-spin rounded-full h-6 w-6 border-2 border-cyan-500 border-t-transparent" />
-                  <p className="text-gray-400 text-xs">Loading chart data and indicators...</p>
+          {/* Main Workspace Grid: Candlestick Chart + Signal Breakdown Panel */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Interactive Candlestick Chart (7 or 8 columns on large screens) */}
+            <div className="lg:col-span-7 xl:col-span-8">
+              {analysis?.chart_data ? (
+                <CandlestickChart
+                  data={analysis.chart_data}
+                  period={period}
+                  onPeriodChange={setPeriod}
+                  symbol={symbol}
+                />
+              ) : (
+                <div className="h-[460px] rounded-2xl border border-gray-800 bg-[#0d1322] flex items-center justify-center">
+                  <div className="text-center space-y-2">
+                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-2 border-cyan-500 border-t-transparent" />
+                    <p className="text-gray-400 text-xs">Loading chart data and indicators...</p>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
 
-          {/* Signal Breakdown Panel (5 or 4 columns on large screens) */}
-          <div className="lg:col-span-5 xl:col-span-4">
-            {analysis?.recommendation ? (
-              <SignalBreakdownPanel
-                recommendation={analysis.recommendation}
-                symbol={symbol}
-              />
-            ) : (
-              <div className="h-[460px] rounded-2xl border border-gray-800 bg-[#0d1322] flex items-center justify-center">
-                <div className="text-center space-y-2">
-                  <div className="inline-block animate-spin rounded-full h-6 w-6 border-2 border-cyan-500 border-t-transparent" />
-                  <p className="text-gray-400 text-xs">Computing technical signal matrix...</p>
+            {/* Signal Breakdown Panel (5 or 4 columns on large screens) */}
+            <div className="lg:col-span-5 xl:col-span-4">
+              {analysis?.recommendation ? (
+                <SignalBreakdownPanel
+                  recommendation={analysis.recommendation}
+                  symbol={symbol}
+                />
+              ) : (
+                <div className="h-[460px] rounded-2xl border border-gray-800 bg-[#0d1322] flex items-center justify-center">
+                  <div className="text-center space-y-2">
+                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-2 border-cyan-500 border-t-transparent" />
+                    <p className="text-gray-400 text-xs">Computing technical signal matrix...</p>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Watchlist Table */}
-        <div className="pt-2">
-          <WatchlistTable
-            items={watchlist}
-            currentSymbol={symbol}
-            onSelectSymbol={handleSelectSymbol}
-            isLoading={isWatchlistLoading}
-          />
-        </div>
-      </main>
+          {/* Watchlist Table */}
+          <div className="pt-2">
+            <WatchlistTable
+              items={watchlist}
+              currentSymbol={symbol}
+              onSelectSymbol={handleSelectSymbol}
+              isLoading={isWatchlistLoading}
+            />
+          </div>
+        </main>
+      )}
 
       {/* Footer */}
       <footer className="border-t border-gray-800/80 bg-[#0b0f19] py-4 px-6 text-center text-xs text-gray-500">
