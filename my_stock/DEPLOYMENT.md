@@ -1,93 +1,63 @@
-# ?? Deployment Guide - AlphaPulse India Dashboard
+# 🚀 Live Hosting Guide - Groww Stock & Bond Portfolio Tracker
 
-This document provides complete instructions for deploying both the **FastAPI Backend** and the **Next.js Frontend**.
-
----
-
-## ?? 1. Local Running (Current Setup)
-
-Both development servers are currently running locally:
-
-- **Frontend UI**: [http://localhost:3000](http://localhost:3000)
-- **Backend API**: [http://127.0.0.1:8000](http://127.0.0.1:8000)
-- **API Docs (Swagger)**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-
-To restart manually in the future:
-`powershell
-# In terminal 1:
-.\start-backend.ps1
-
-# In terminal 2:
-.\start-frontend.ps1
-`
+Your complete code has already been committed and pushed to your GitHub repository:
+👉 **[https://github.com/Pritanjan/Stock_Recommendation](https://github.com/Pritanjan/Stock_Recommendation)**
 
 ---
 
-## ?? 2. Free Cloud Deployment (Vercel + Render)
+## 🌟 Method 1: Deploy on Render (Recommended • 100% Free • 2 Minutes)
 
-The recommended production stack for this project is:
-- **Frontend**: **Vercel** (Free tier, global CDN, native Next.js support)
-- **Backend**: **Render** or **Railway** (Free tier, native FastAPI/Python support)
+Render is the simplest way to host this project because the FastAPI backend directly serves the interactive web dashboard, meaning you only need **one single free service** with zero configuration headaches!
 
-### Step 1: Push Code to GitHub
-1. Initialize git and commit:
-   `ash
-   git init
-   git add .
-   git commit -m " Initial commit: AlphaPulse India Stock Dashboard\
- `
-2. Create a GitHub repository and push your code:
- `ash
- git remote add origin https://github.com/<YOUR-USERNAME>/<REPO-NAME>.git
- git branch -M main
- git push -u origin main
- `
+### Quick Steps:
+1. Go to **[dashboard.render.com](https://dashboard.render.com/)** and sign in with your GitHub account.
+2. Click **New +** (top right) and choose **Web Service**.
+3. Select **Build and deploy from a Git repository** and connect your repo: `Pritanjan/Stock_Recommendation`.
+4. Fill in these settings:
+   - **Name**: `groww-portfolio-tracker` (or any name you like)
+   - **Region**: Singapore or Frankfurt (closest to India)
+   - **Branch**: `master`
+   - **Root Directory**: `my_stock/backend`
+   - **Runtime**: `Python 3`
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+   - **Instance Type**: `Free`
+5. Click **Create Web Service**.
+6. Render will build and deploy your site in about 1–2 minutes. Once finished, you will receive a public HTTPS URL (e.g. `https://groww-portfolio-tracker.onrender.com`) that you can open on your phone, laptop, or share with anyone!
 
-### Step 2: Deploy Backend to Render (Free)
-1. Go to [Render Dashboard](https://dashboard.render.com/) and click **New + > Web Service**.
-2. Connect your GitHub repository.
-3. Configure the service settings:
- - **Name**: lphapulse-backend
- - **Root Directory**: ackend
- - **Environment**: Python 3
- - **Build Command**: pip install -r requirements.txt
- - **Start Command**: uvicorn main:app --host 0.0.0.0 --port 
- - **Instance Type**: Free
-4. Click **Create Web Service**.
-5. Once deployed, copy your backend public URL (e.g. https://alphapulse-backend.onrender.com).
+---
 
-### Step 3: Deploy Frontend to Vercel (Free)
-1. Go to [Vercel Dashboard](https://vercel.com/dashboard) and click **Add New > Project**.
-2. Connect your GitHub repository.
-3. Configure project settings:
- - **Framework Preset**: Next.js
- - **Root Directory**: Click Edit and select rontend.
-4. Add **Environment Variables**:
- - NEXT_PUBLIC_API_URL: https://alphapulse-backend.onrender.com (your Render URL)
- - NEXT_PUBLIC_WS_URL: wss://alphapulse-backend.onrender.com (using wss:// for secure WebSockets)
+## ⚡ Method 2: Deploy on Railway (Free Tier • Instant)
+
+1. Go to **[railway.app](https://railway.app/)** and log in with GitHub.
+2. Click **New Project** > **Deploy from GitHub repo**.
+3. Select `Pritanjan/Stock_Recommendation`.
+4. Under **Settings**:
+   - **Root Directory**: `my_stock/backend`
+   - **Start Command**: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+5. Under **Networking**, click **Generate Domain** to get your public live URL.
+
+---
+
+## ☁️ Method 3: Deploy on Koyeb (Free Always • Fast in India)
+
+1. Go to **[app.koyeb.com](https://app.koyeb.com/)** and log in with GitHub.
+2. Click **Create App** > **GitHub**.
+3. Select `Pritanjan/Stock_Recommendation`.
+4. Settings:
+   - **Work Directory**: `my_stock/backend`
+   - **Build Type**: `Buildpack`
+   - **Run Command**: `uvicorn main:app --host 0.0.0.0 --port 8000`
 5. Click **Deploy**.
-6. Your site is live worldwide!
 
 ---
 
-## ?? 3. Docker & Docker Compose Deployment
+## 💻 Method 4: Dual Service (Vercel Frontend + Render Backend)
 
-If deploying to a VPS (DigitalOcean, AWS EC2, Linode, Hetzner, etc.):
-
-1. Ensure Docker and Docker Compose are installed.
-2. Clone the repository and run:
- `ash
- docker-compose up --build -d
- `
-3. Your application is live at:
- - Frontend: http://<YOUR-SERVER-IP>:3000
- - Backend API: http://<YOUR-SERVER-IP>:8000
-
----
-
-## ? 4. 1-Click Blueprint on Render (ender.yaml)
-
-We have included a ender.yaml blueprint. In Render:
-1. Go to **Blueprints > New Blueprint Instance**.
-2. Connect your repository.
-3. Render will automatically configure and deploy both the backend API and frontend UI services.
+If you prefer using the Next.js React frontend:
+1. Deploy `my_stock/backend` to Render (as outlined in Method 1).
+2. Go to **[vercel.com](https://vercel.com/)** > **Add New Project** > Select `Pritanjan/Stock_Recommendation`.
+3. Set **Root Directory** to `my_stock/frontend`.
+4. Add Environment Variable:
+   - `NEXT_PUBLIC_API_URL` = `https://your-backend.onrender.com`
+5. Click **Deploy**.
